@@ -155,8 +155,8 @@ namespace Projekat_ZI
             this.Invoke(new Action(() =>
             {
                 Log($"[FSW] Novi fajl: {e.Name}");
-                string algo = cmbAlgorithm.SelectedItem != null ? cmbAlgorithm.SelectedItem.ToString() : "RC4";
-                EncryptAndSaveFile(e.FullPath, algo);
+                string? algorithm = cmbAlgorithm.SelectedItem != null ? cmbAlgorithm.SelectedItem.ToString() : "RC4";
+                EncryptAndSaveFile(e.FullPath, algorithm);
             }));
         }
 
@@ -170,8 +170,8 @@ namespace Projekat_ZI
             {
                 if (ofd.ShowDialog() == DialogResult.OK)
                 {
-                    string algo = cmbAlgorithm.SelectedItem.ToString();
-                    EncryptAndSaveFile(ofd.FileName, algo);
+                    string algorithm = cmbAlgorithm.SelectedItem.ToString();
+                    EncryptAndSaveFile(ofd.FileName, algorithm);
                 }
             }
         }
@@ -181,7 +181,8 @@ namespace Projekat_ZI
             try
             {
                 byte[] content = File.ReadAllBytes(inputPath);
-                string hash = Blake2s.ComputeHash(content);
+                //string hash = Blake2s.ComputeHash(content);
+                string hash = BlakeLegacy.ComputeHash(content);
                 byte[] encrypted;
                 string ivString = "";
 
@@ -273,7 +274,8 @@ namespace Projekat_ZI
                         decrypted = CryptoEngine.XTEA_CBC_Decrypt(encryptedData, KeyManager.XTEAKey, iv);
                     }
 
-                    string currentHash = Blake2s.ComputeHash(decrypted);
+                    //string currentHash = Blake2s.ComputeHash(decrypted);
+                    string currentHash = BlakeLegacy.ComputeHash(decrypted);
                     string status = (currentHash == metadata.Hash) ? "VALIDAN" : "NEISPRAVAN (HASH)";
 
                     string outputFolder = txtDecryptedPath.Text;
@@ -358,18 +360,11 @@ namespace Projekat_ZI
                 Log("=> TCP: Klijent povezan. Preuzimanje...");
                 using (NetworkStream stream = client.GetStream())
                 {
-                    // Ucitaj sve u memoriju (radi jednostavnosti i koriscenja iste funkcije logike)
-                    // Napomena: Za ogromne fajlove bi trebalo streamovati, ali za projekat je ovo OK.
-
                     using (MemoryStream ms = new MemoryStream())
                     {
                         await stream.CopyToAsync(ms);
                         byte[] fullData = ms.ToArray();
 
-                        // Privremeno sacuvajmo primljeni stream kao fajl da bi ga prosledili funkciji za dekripciju
-                        // Ili cemo replicirati logiku. Repliciracemo logiku jer je PerformDecryption za fajlove sa diska.
-
-                        // Izdvajanje delova iz memorije:
                         using (MemoryStream reader = new MemoryStream(fullData))
                         using (BinaryReader br = new BinaryReader(reader))
                         {
@@ -389,7 +384,8 @@ namespace Projekat_ZI
                                 decrypted = CryptoEngine.XTEA_CBC_Decrypt(encryptedData, KeyManager.XTEAKey, iv);
                             }
 
-                            string currentHash = Blake2s.ComputeHash(decrypted);
+                            //string currentHash = Blake2s.ComputeHash(decrypted);
+                            string currentHash = BlakeLegacy.ComputeHash(decrypted);
                             string status = (currentHash == metadata.Hash) ? "VALIDAN" : "NEISPRAVAN";
 
                             string outputFolder = "";
@@ -436,7 +432,8 @@ namespace Projekat_ZI
                 Log($"TCP: saljem {Path.GetFileName(path)} ka {ip}:{port}...");
 
                 byte[] content = File.ReadAllBytes(path);
-                string hash = Blake2s.ComputeHash(content);
+                //string hash = Blake2s.ComputeHash(content);
+                string hash = BlakeLegacy.ComputeHash(content);
                 byte[] encrypted;
                 string ivString = "";
 
